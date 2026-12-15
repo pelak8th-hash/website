@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
- 
+
 <head>
 
 <meta charset="UTF-8">
@@ -2640,6 +2640,7 @@ async function selectDate(
     // ====================================
 
     let sessionList;
+    let sessionsResponse; // Keep the combined sessions/capacity response available after the try block.
 
     try{
 
@@ -2648,7 +2649,7 @@ async function selectDate(
         activeSessionController = sessionController;
 
 
-        const sessionsResponse = await getSessions(
+        sessionsResponse = await getSessions(
             date,
             sessionController.signal
         );
