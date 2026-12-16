@@ -166,10 +166,12 @@
         /* ===== بخش رزرو ===== */
 
         .register-section { padding:25px 10px; margin:40px 0; }
-        .register-card { display:flex; align-items:center; justify-content:center; gap:16px; width:min(100%,520px); min-height:92px; margin:0 auto; padding:18px 25px; text-decoration:none; color:#f5d742; background:rgba(20,18,16,.45); backdrop-filter:blur(18px) saturate(180%); -webkit-backdrop-filter:blur(18px) saturate(180%); border:1px solid rgba(212,175,55,.28); border-radius:24px; box-shadow:0 15px 45px rgba(0,0,0,.45),0 0 30px rgba(212,175,55,.05); transition:.25s ease; }
+        .register-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; width:min(100%,1080px); margin:0 auto; }
+        .register-card { display:flex; align-items:center; justify-content:center; gap:16px; width:100%; min-height:92px; margin:0; padding:18px 22px; text-decoration:none; color:#f5d742; background:rgba(20,18,16,.45); backdrop-filter:blur(18px) saturate(180%); -webkit-backdrop-filter:blur(18px) saturate(180%); border:1px solid rgba(212,175,55,.28); border-radius:24px; box-shadow:0 15px 45px rgba(0,0,0,.45),0 0 30px rgba(212,175,55,.05); transition:.25s ease; }
         .register-card:hover { transform:translateY(-3px); border-color:rgba(245,215,66,.55); box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 30px rgba(245,215,66,.08); }
         .register-icon { width:42px; height:42px; flex-shrink:0; fill:none; stroke:#f5d742; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 7px rgba(245,215,66,.2)); }
-        .register-card span { font-family:'Cinzel',serif; font-size:1.35rem; font-weight:400; letter-spacing:1px; }
+        .register-card span { font-family:'Cinzel',serif; font-size:1.35rem; font-weight:400; letter-spacing:1px; text-align:center; }
+        .register-card .persian-label { font-family:'Vazirmatn',sans-serif; font-size:1.1rem; letter-spacing:0; }
 
         /* ===== راه‌های ارتباطی ===== */
 
@@ -259,8 +261,10 @@
             }
 
             .register-section { padding:30px 18px; }
+            .register-grid { grid-template-columns:1fr; gap:12px; }
             .register-card { min-height:82px; padding:16px 20px; border-radius:20px; }
             .register-card span { font-size:1.15rem; }
+            .register-card .persian-label { font-size:1rem; }
             .register-icon { width:38px; height:38px; }
 
             .contact-grid {
@@ -717,6 +721,9 @@
                 <a href="reserve.html" class="menu-section-title" style="display:flex; text-decoration:none;"><span>رزرو میز</span></a>
             </div>
             <div class="menu-section">
+                <a href="my-reservations.html" class="menu-section-title" style="display:flex; text-decoration:none;"><span>پیگیری رزرو</span></a>
+            </div>
+            <div class="menu-section">
                 <button class="menu-section-title" id="contactToggle"><span>راه‌های ارتباطی</span></button>
                 <div class="menu-subitems" id="contactSubitems">
                     <a href="https://eitaa.com/pelak8th" target="_blank" rel="noopener noreferrer">ایتا</a>
@@ -768,15 +775,26 @@
         <!-- رزرو میز -->
 
         <section id="register" class="register-section">
-            <a href="reserve.html" class="register-card" aria-label="رزرو میز">
-                <svg class="register-icon" viewBox="0 0 48 48" aria-hidden="true">
-                    <path d="M29 7H10a3 3 0 0 0-3 3v28a3 3 0 0 0 3 3h28a3 3 0 0 0 3-3V19"></path>
-                    <path d="M29 7v12h12"></path>
-                    <path d="M33.5 5.5a3.5 3.5 0 0 1 5 0l4 4a3.5 3.5 0 0 1 0 5L24 33l-7 2 2-7L33.5 5.5z"></path>
-                    <path d="M11 14h10"></path><path d="M11 20h8"></path>
-                </svg>
-                <span>رزرو میز</span>
-            </a>
+            <div class="register-grid">
+                <a href="reserve.html" class="register-card" aria-label="رزرو میز">
+                    <svg class="register-icon" viewBox="0 0 48 48" aria-hidden="true">
+                        <path d="M29 7H10a3 3 0 0 0-3 3v28a3 3 0 0 0 3 3h28a3 3 0 0 0 3-3V19"></path>
+                        <path d="M29 7v12h12"></path>
+                        <path d="M33.5 5.5a3.5 3.5 0 0 1 5 0l4 4a3.5 3.5 0 0 1 0 5L24 33l-7 2 2-7L33.5 5.5z"></path>
+                        <path d="M11 14h10"></path><path d="M11 20h8"></path>
+                    </svg>
+                    <span>رزرو میز</span>
+                </a>
+                <a href="my-reservations.html" class="register-card" aria-label="پیگیری رزروهای من">
+                    <svg class="register-icon" viewBox="0 0 48 48" aria-hidden="true">
+                        <rect x="6" y="9" width="36" height="32" rx="5"></rect>
+                        <path d="M15 5v8M33 5v8M6 18h36M14 26h8M14 33h12"></path>
+                        <circle cx="34" cy="32" r="7"></circle>
+                        <path d="m39 37 5 5"></path>
+                    </svg>
+                    <span class="persian-label">پیگیری رزرو</span>
+                </a>
+            </div>
         </section>
 
         <!-- راه‌های ارتباطی -->
