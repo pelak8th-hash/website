@@ -3362,7 +3362,7 @@ document.getElementById("sendButton").onclick = async () => {
 
         const response = await apiFetch("/otp/send", {
             method: "POST",
-            timeoutMs: 20000,
+            timeoutMs: 45000,
             body: JSON.stringify({ phone })
         });
 
@@ -3546,7 +3546,7 @@ document
                     "/otp/verify",
                     {
                         method: "POST",
-                        timeoutMs: 20000,
+                        timeoutMs: 45000,
                         body: JSON.stringify({
 
                                 phone:
