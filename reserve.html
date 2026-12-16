@@ -945,6 +945,41 @@ button.main:disabled{
 
 }
 
+
+
+/* ===== سربرگ هماهنگ با پنل مشتری ===== */
+.container{max-width:700px;padding-top:24px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 auto 20px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;color:#f5d742;font-weight:700}
+.brand img{width:40px;height:40px;object-fit:contain;border-radius:11px}
+.brand>div{direction:rtl;text-align:right;font-size:.95rem}
+.brand small{display:block;margin-top:3px;color:#b8ae99;font-family:'Cinzel',serif;font-size:9px;font-weight:400;letter-spacing:1.4px;direction:ltr;text-align:right}
+.home-link{color:#e8d8ad;text-decoration:none;border:1px solid rgba(212,175,55,.25);border-radius:999px;padding:8px 13px;white-space:nowrap;font-size:.82rem;transition:.2s}
+.home-link:hover{border-color:#f5d742;color:#f5d742;background:rgba(245,215,66,.05)}
+.gold-divider{width:100%;height:1px;border:0;margin:18px auto 25px;background:linear-gradient(90deg,transparent,rgba(212,175,55,.58),transparent)}
+.brand-hero{text-align:center;margin:0 auto 22px}
+.brand-hero h1{margin:0;color:#f5d742;font-size:clamp(1.35rem,4vw,1.75rem);font-weight:600}
+
+/* ===== پیشرفت سه‌مرحله‌ای؛ مینیمال و داخل کارت‌ها ===== */
+.booking-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 25px;direction:rtl}
+.progress-step{min-width:0;text-align:center;color:#8e856f;font-size:clamp(.65rem,2.1vw,.78rem);line-height:1.7}
+.progress-step::before{content:"";display:block;height:3px;border-radius:8px;background:rgba(212,175,55,.16);margin:0 0 8px;transition:background .25s,box-shadow .25s}
+.progress-step.active,.progress-step.done{color:#d4c5a0}
+.progress-step.active::before,.progress-step.done::before{background:linear-gradient(90deg,#b8962e,#f5d742)}
+.progress-step.active::before{box-shadow:0 0 9px rgba(245,215,66,.18)}
+@media(max-width:640px){
+ .container{padding:18px 4px 45px}
+ .topbar{gap:8px;margin-bottom:16px}
+ .brand img{width:35px;height:35px}
+ .brand>div{font-size:.82rem}
+ .brand small{font-size:8px}
+ .home-link{padding:7px 10px;font-size:.72rem}
+ .gold-divider{margin:15px auto 21px}
+ .brand-hero{margin-bottom:18px}
+ .booking-progress{gap:5px;margin-bottom:21px}
+ .progress-step{font-size:.65rem}
+}
+
 </style>
 
 </head>
@@ -955,10 +990,15 @@ button.main:disabled{
 
 <div class="container">
 
-
-<h1 class="title">
-    رزرو میز
-</h1>
+<header class="topbar">
+    <div class="brand">
+        <img src="https://raw.githubusercontent.com/pelak8th-hash/pelak8th-assets/main/icon-2-tab.webp" alt="">
+        <div>کافه کتاب پلاک هشتم<small>PELAK HASHTOM</small></div>
+    </div>
+    <a class="home-link" href="https://pelak8th.ir/">بازگشت به خانه</a>
+</header>
+<hr class="gold-divider">
+<section class="brand-hero"><h1>رزرو میز</h1></section>
 
 
 <section
@@ -970,6 +1010,13 @@ button.main:disabled{
 <h2>
     اطلاعات رزرو
 </h2>
+
+<div class="booking-progress" data-progress="1" aria-label="مراحل رزرو">
+    <div class="progress-step active">تکمیل اطلاعات رزرو</div>
+    <div class="progress-step">تأیید شماره تلفن</div>
+    <div class="progress-step">ثبت نهایی رزرو</div>
+</div>
+
 
 
 <div class="field">
@@ -1179,6 +1226,13 @@ button.main:disabled{
 <h2>
     تأیید شماره تلفن
 </h2>
+
+<div class="booking-progress" data-progress="2" aria-label="مراحل رزرو">
+    <div class="progress-step done">تکمیل اطلاعات رزرو</div>
+    <div class="progress-step active">تأیید شماره تلفن</div>
+    <div class="progress-step">ثبت نهایی رزرو</div>
+</div>
+
 
 
 <div
@@ -4110,6 +4164,14 @@ document
                 .style.display =
                 "none";
 
+
+            const finalProgress = document.querySelector('#verifySection .booking-progress');
+            if (finalProgress) {
+                finalProgress.querySelectorAll('.progress-step').forEach((item, index) => {
+                    item.classList.toggle('done', index < 3);
+                    item.classList.remove('active');
+                });
+            }
 
             msg(
 
