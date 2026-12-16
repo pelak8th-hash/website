@@ -1523,6 +1523,9 @@ let reservationData = {
 let pendingVerificationToken =
     "";
 
+let pendingReservationRequestId =
+    "";
+
 
 // ========================================
 // حفظ موقت وضعیت رزرو در همین تب
@@ -1651,6 +1654,8 @@ function saveReservationState(
         state.reservationData = reservationData;
         state.pendingVerificationToken =
             pendingVerificationToken;
+        state.pendingReservationRequestId =
+            pendingReservationRequestId;
 
 
         sessionStorage.setItem(
@@ -1680,6 +1685,7 @@ function resetReservationPage(){
     selectedActivity = "";
     selectedRemainingCapacity = 10;
     pendingVerificationToken = "";
+    pendingReservationRequestId = "";
 
     reservationData = {
         first_name:"",
@@ -1778,6 +1784,8 @@ async function restoreReservationState(){
 
     pendingVerificationToken =
         state.pendingVerificationToken || "";
+    pendingReservationRequestId =
+        state.pendingReservationRequestId || "";
 
 
     document.getElementById("firstName").value =
@@ -3411,11 +3419,11 @@ document.getElementById("sendButton").onclick = async () => {
         const sendRequestId = createOtpRequestId();
         const response = await apiFetchWithRetry("/otp/send", {
             method: "POST",
-            timeoutMs: 30000,
+            timeoutMs: 45000,
             body: JSON.stringify({ phone, requestId: sendRequestId })
         }, {
             attempts: 2,
-            timeoutMs: 30000,
+            timeoutMs: 45000,
             onRetry: () => msg("sendMessage", "ارتباط کمی کند شده؛ ارسال کد را یک بار دیگر امتحان می‌کنیم...", "info")
         });
 
@@ -3603,7 +3611,7 @@ document
                 "/otp/verify",
                 {
                     method: "POST",
-                    timeoutMs: 25000,
+                    timeoutMs: 45000,
                     body: JSON.stringify({
                         phone: currentPhone,
                         otp,
@@ -3612,7 +3620,7 @@ document
                 },
                 {
                     attempts: 2,
-                    timeoutMs: 25000,
+                    timeoutMs: 45000,
                     onRetry: () => msg("verifyMessage", "پاسخ کمی دیر رسیده؛ بررسی کد را یک بار دیگر انجام می‌دهیم...", "info")
                 }
             );
@@ -3809,6 +3817,8 @@ function returnToTimeSelection(
 
     pendingVerificationToken =
         "";
+    pendingReservationRequestId =
+        "";
 
     saveReservationState("booking");
 
@@ -3961,46 +3971,41 @@ document
 
         try{
 
-            const rr =
-                await apiFetch(
-                    "/reservation",
-                    {
-                        method: "POST",
-                        timeoutMs: 30000,
-                        body: JSON.stringify({
+            // Keep the same idempotency key across retries and page refreshes.
+            if (!pendingReservationRequestId) {
+                pendingReservationRequestId = createOtpRequestId();
+            }
+            saveReservationState("confirm");
 
-                                first_name:
-                                    reservationData.first_name,
+            const reservationBody = JSON.stringify({
+                first_name: reservationData.first_name,
+                last_name: reservationData.last_name,
+                phone: currentPhone,
+                gender: reservationData.gender,
+                date: selectedDate,
+                time: selectedTime,
+                activity: selectedActivity,
+                companions: reservationData.companions,
+                verificationToken: pendingVerificationToken,
+                requestId: pendingReservationRequestId
+            });
 
-                                last_name:
-                                    reservationData.last_name,
-
-                                phone:
-                                    currentPhone,
-
-                                gender:
-                                    reservationData.gender,
-
-                                date:
-                                    selectedDate,
-
-                                time:
-                                    selectedTime,
-
-                                activity:
-                                    selectedActivity,
-
-                                companions:
-                                    reservationData.companions,
-
-                                verificationToken:
-                                    pendingVerificationToken
-
-                            })
-
+            const rr = await apiFetchWithRetry(
+                "/reservation",
+                {
+                    method: "POST",
+                    timeoutMs: 45000,
+                    body: reservationBody
+                },
+                {
+                    attempts: 2,
+                    timeoutMs: 45000,
+                    onRetry: () => {
+                        document.getElementById("confirmMessage").textContent =
+                            "پاسخ سرور دیر رسیده؛ وضعیت رزرو را بدون ثبت تکراری بررسی می‌کنیم...";
                     }
-
-                );
+                }
+            );
 
 
             const rd =
@@ -4067,6 +4072,8 @@ document
             // ========================================
 
             pendingVerificationToken =
+                "";
+            pendingReservationRequestId =
                 "";
 
             clearReservationState();
@@ -4218,7 +4225,8 @@ if(!getReservationState()){
                     gender:"",
                     companions:0
                 },
-                pendingVerificationToken: ""
+                pendingVerificationToken: "",
+                pendingReservationRequestId: ""
             })
         );
 
