@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>پلاک هشتم | پیگیری رزرو</title>
 <link rel="icon" type="image/webp" href="https://raw.githubusercontent.com/pelak8th-hash/pelak8th-assets/main/icon-2-tab.webp">
+<link rel="preconnect" href="https://railway-removal-migration-activity-2.pelak8th.workers.dev" crossorigin>
+<link rel="dns-prefetch" href="//railway-removal-migration-activity-2.pelak8th.workers.dev">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -35,6 +37,8 @@ button.main:hover{filter:brightness(1.05)}button.main:disabled{opacity:.45;curso
 .detail{display:flex;flex-direction:column;gap:3px;min-width:0}.detail small{color:#8e856f;font-size:.78rem}.detail span{color:#f0ece3;font-size:.93rem;overflow-wrap:anywhere}
 .empty-state{text-align:center;padding:28px 18px;border:1px dashed rgba(212,175,55,.3);border-radius:16px;color:#d4c5a0;line-height:2;background:rgba(8,7,4,.25)}
 .footer-link{display:block;text-align:center;margin-top:22px;color:#9f957e;text-decoration:none;font-size:.9rem}.footer-link:hover{color:#f5d742}
+.secondary-action{display:block;width:100%;margin-top:12px;padding:11px 14px;border:1px solid rgba(212,175,55,.3);border-radius:12px;background:rgba(8,7,4,.35);color:#d4c5a0;font-family:inherit;font-size:.95rem;cursor:pointer}.secondary-action:hover{border-color:#f5d742;color:#f5d742}.secondary-action:disabled{opacity:.5;cursor:wait}
+#resultsMessage{margin:8px 0 14px}.loading-mark{display:inline-block;width:12px;height:12px;border:2px solid rgba(245,215,66,.3);border-top-color:#f5d742;border-radius:50%;animation:spin .75s linear infinite;vertical-align:middle;margin-left:7px}@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:640px){.container{padding:22px 4px 45px}.section{padding:28px 20px;border-radius:30px}.title{font-size:1.55rem}.subtitle{font-size:.9rem}.reservation-details{grid-template-columns:1fr 1fr}.reservation-card{padding:15px}}
 @media(max-width:380px){.reservation-details{grid-template-columns:1fr}.topline{align-items:flex-start}}
 </style>
@@ -68,6 +72,9 @@ button.main:hover{filter:brightness(1.05)}button.main:disabled{opacity:.45;curso
   <section id="resultsSection" class="section glass">
     <h2 class="title" style="font-size:1.35rem;margin-top:0">رزروهای آینده</h2>
     <div id="resultsSummary" class="subtitle" style="margin-bottom:12px"></div>
+    <div id="resultsMessage" class="message" role="status" aria-live="polite"></div>
+    <button id="retryListButton" class="main" type="button" style="display:none">تلاش دوباره برای دریافت رزروها</button>
+    <button id="changeVerifiedPhone" class="secondary-action" type="button">پیگیری با شماره‌ای دیگر</button>
     <div id="reservationList" class="reservation-list"></div>
     <a class="footer-link" href="index.html">بازگشت به صفحه اصلی</a>
   </section>
@@ -88,11 +95,15 @@ button.main:hover{filter:brightness(1.05)}button.main:disabled{opacity:.45;curso
   const verifyMessage = document.getElementById("verifyMessage");
   const sentText = document.getElementById("sentText");
   const resultsSummary = document.getElementById("resultsSummary");
+  const resultsMessage = document.getElementById("resultsMessage");
+  const retryListButton = document.getElementById("retryListButton");
+  const changeVerifiedPhone = document.getElementById("changeVerifiedPhone");
   const reservationList = document.getElementById("reservationList");
 
   let currentPhone = "";
   let verificationToken = "";
   let busy = false;
+  let loadingList = false;
 
   function normalizeDigits(value) {
     return String(value || "")
@@ -181,7 +192,11 @@ button.main:hover{filter:brightness(1.05)}button.main:disabled{opacity:.45;curso
         TOO_MANY_ATTEMPTS: "تعداد دفعات مجاز بررسی کد تمام شده است.",
         VERIFICATION_EXPIRED: "مهلت تأیید شماره به پایان رسیده است. دوباره کد بگیرید.",
         INVALID_VERIFICATION: "تأیید شماره معتبر نیست. دوباره کد بگیرید.",
-        DATABASE_ERROR: "دریافت اطلاعات رزروها از پایگاه داده ناموفق بود. دوباره تلاش کنید."
+        DATABASE_ERROR: "دریافت اطلاعات رزروها از پایگاه داده ناموفق بود. دوباره تلاش کنید.",
+        BALE_TIMEOUT: "پاسخ پیام‌رسان بله دیر رسید. می‌توانید ارسال را دوباره امتحان کنید.",
+        BALE_NETWORK_ERROR: "ارتباط با پیام‌رسان بله برقرار نشد. دوباره تلاش کنید.",
+        BALE_ERROR: "ارسال کد از طریق بله ناموفق بود. کمی بعد دوباره تلاش کنید.",
+        SERVER_ERROR: "سرور موقتاً پاسخ مناسب نداد. دوباره تلاش کنید."
       };
       const error = new Error(messages[data?.message] || `خطای سرور (${response.status})`);
       error.apiCode = data?.message || "";
@@ -206,7 +221,9 @@ button.main:hover{filter:brightness(1.05)}button.main:disabled{opacity:.45;curso
     const requestId = createRequestId();
 
     try {
-      const response = await requestWithRetry("/otp/send", { phone, requestId }, 30000,
+      // Worker برای پاسخ Bale تا ۳۵ ثانیه صبر می‌کند؛ timeout مرورگر کمی بیشتر است
+      // تا درخواست دوم زودتر از پایان ارسال اول، کد تکراری نفرستد.
+      const response = await requestWithRetry("/otp/send", { phone, requestId }, 42000,
         () => setMessage(phoneMessage, "پاسخ کمی دیر رسیده؛ یک بار دیگر تلاش می‌کنیم...", "info"));
       const data = await readJson(response);
       if (data.success !== true) throw new Error("ارسال کد تأیید موفق نبود.");
@@ -235,7 +252,7 @@ button.main:hover{filter:brightness(1.05)}button.main:disabled{opacity:.45;curso
   });
 
   verifyButton.addEventListener("click", async () => {
-    if (busy) return;
+    if (busy || loadingList) return;
     const otp = normalizeDigits(otpInput.value).replace(/\D/g, "");
     if (!verificationToken && !/^\d{6}$/.test(otp)) {
       setMessage(verifyMessage, "کد تأیید ۶ رقمی را کامل وارد کنید.", "error");
@@ -244,13 +261,11 @@ button.main:hover{filter:brightness(1.05)}button.main:disabled{opacity:.45;curso
 
     busy = true;
     verifyButton.disabled = true;
-    verifyButton.textContent = "در حال بررسی...";
+    verifyButton.textContent = "در حال تأیید...";
     setMessage(verifyMessage, "در حال تأیید شماره تلفن...", "info");
     const verifyRequestId = createRequestId();
 
     try {
-      // اگر OTP قبلاً تأیید شده باشد ولی دریافت فهرست با خطای شبکه مواجه شده باشد،
-      // تلاش بعدی فقط فهرست را دوباره می‌خواند و OTP مصرف‌شده را مجدداً بررسی نمی‌کند.
       if (!verificationToken) {
         const verifyResponse = await requestWithRetry("/otp/verify", {
           phone: currentPhone, otp, requestId: verifyRequestId
@@ -260,28 +275,75 @@ button.main:hover{filter:brightness(1.05)}button.main:disabled{opacity:.45;curso
         verificationToken = verified.verificationToken;
       }
 
-      setMessage(verifyMessage, "شماره تأیید شد؛ در حال دریافت رزروهای آینده...", "info");
-      const listResponse = await requestWithRetry("/reservation/my-upcoming", {
-        verificationToken
-      }, 20000, () => setMessage(verifyMessage, "دریافت فهرست کمی طول کشید؛ دوباره تلاش می‌کنیم...", "info"));
-      const listData = await readJson(listResponse);
-      renderReservations(Array.isArray(listData.reservations) ? listData.reservations : []);
+      // از این لحظه شماره تأیید شده است؛ فرم کد دیگر نمایش داده نمی‌شود.
+      // خطای خواندن رزروها فقط دکمهٔ تلاش مجدد را در صفحهٔ نتایج فعال می‌گذارد.
       verifySection.style.display = "none";
+      phoneSection.style.display = "none";
       resultsSection.style.display = "block";
+      otpInput.value = "";
+      resultsSummary.textContent = `شماره ${currentPhone.replace(/^98/, "0")} تأیید شد.`;
+      reservationList.replaceChildren();
+      await loadReservations();
     } catch (error) {
-      console.error("My reservations verification/list failed:", error);
-      if (error?.apiCode === "VERIFICATION_EXPIRED" || error?.apiCode === "INVALID_VERIFICATION") {
-        verificationToken = "";
-        setMessage(verifyMessage, "تأیید قبلی معتبر نیست؛ دوباره کد تأیید بگیرید.", "error");
-      } else {
-        setMessage(verifyMessage, error?.message || "بررسی شماره یا دریافت رزروها ناموفق بود.", "error");
-      }
+      console.error("My reservations OTP verification failed:", error);
+      setMessage(verifyMessage, error?.message || "تأیید شماره تلفن ناموفق بود.", "error");
     } finally {
       busy = false;
       verifyButton.disabled = false;
       verifyButton.textContent = "تأیید و مشاهده رزروها";
     }
   });
+
+  async function loadReservations() {
+    if (!verificationToken || loadingList) return;
+    loadingList = true;
+    retryListButton.disabled = true;
+    retryListButton.style.display = "none";
+    setMessage(resultsMessage, "در حال دریافت رزروهای آینده...", "info");
+    reservationList.replaceChildren();
+
+    try {
+      const listResponse = await requestWithRetry("/reservation/my-upcoming", {
+        verificationToken
+      }, 25000, () => setMessage(resultsMessage, "پاسخ سرور دیر رسیده؛ دوباره تلاش می‌کنیم...", "info"));
+      const listData = await readJson(listResponse);
+      renderReservations(Array.isArray(listData.reservations) ? listData.reservations : []);
+      setMessage(resultsMessage, "رزروهای آینده با موفقیت دریافت شدند.", "success");
+    } catch (error) {
+      console.error("My reservations list request failed:", error);
+      if (error?.apiCode === "VERIFICATION_EXPIRED" || error?.apiCode === "INVALID_VERIFICATION" || error?.apiCode === "VERIFICATION_REQUIRED") {
+        verificationToken = "";
+        resultsSection.style.display = "none";
+        phoneSection.style.display = "block";
+        setMessage(phoneMessage, "تأیید شماره منقضی یا نامعتبر شده است؛ دوباره کد بگیرید.", "error");
+        phoneInput.value = currentPhone.replace(/^98/, "0");
+      } else {
+        setMessage(resultsMessage, "شماره شما تأیید شده است، اما دریافت رزروها کامل نشد. بدون واردکردن دوبارهٔ کد، روی «تلاش دوباره» بزنید.", "error");
+        retryListButton.style.display = "block";
+        retryListButton.disabled = false;
+      }
+    } finally {
+      loadingList = false;
+      retryListButton.disabled = false;
+    }
+  }
+
+  retryListButton.addEventListener("click", () => {
+    if (!busy) loadReservations();
+  });
+
+  function returnToPhoneEntry() {
+    verificationToken = "";
+    resultsSection.style.display = "none";
+    verifySection.style.display = "none";
+    phoneSection.style.display = "block";
+    phoneInput.value = "";
+    otpInput.value = "";
+    setMessage(phoneMessage, "شماره تلفن جدید را وارد کنید.", "info");
+    phoneInput.focus();
+  }
+
+  changeVerifiedPhone.addEventListener("click", returnToPhoneEntry);
 
   function createDetail(label, value) {
     const wrapper = document.createElement("div");
