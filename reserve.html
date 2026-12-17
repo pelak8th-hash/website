@@ -684,28 +684,6 @@ button.main:disabled{
 }
 
 
-.back{
-
-    display:block;
-
-    text-align:center;
-
-    margin-top:20px;
-
-    color:#9f957e;
-
-    text-decoration:none
-
-}
-
-
-.back:hover{
-
-    color:#f5d742
-
-}
-
-
 /* =================================
    پنجره تأیید نهایی رزرو
 ================================= */
@@ -960,13 +938,13 @@ button.main:disabled{
 .brand-hero{text-align:center;margin:0 auto 22px}
 .brand-hero h1{margin:0;color:#f5d742;font-size:clamp(1.35rem,4vw,1.75rem);font-weight:600}
 
-/* ===== پیشرفت سه‌مرحله‌ای؛ مینیمال و داخل کارت‌ها ===== */
-.booking-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 25px;direction:rtl}
-.progress-step{min-width:0;text-align:center;color:#8e856f;font-size:clamp(.65rem,2.1vw,.78rem);line-height:1.7}
-.progress-step::before{content:"";display:block;height:3px;border-radius:8px;background:rgba(212,175,55,.16);margin:0 0 8px;transition:background .25s,box-shadow .25s}
-.progress-step.active,.progress-step.done{color:#d4c5a0}
+/* ===== پیشرفت سه‌مرحله‌ای؛ خوانا و هماهنگ با تیتر صفحه ===== */
+.booking-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 25px;direction:rtl}
+.progress-step{min-width:0;text-align:center;color:#a99a78;font-family:inherit;font-size:clamp(.76rem,2.25vw,.91rem);font-weight:700;line-height:1.7}
+.progress-step::before{content:"";display:block;height:7px;border-radius:10px;background:rgba(212,175,55,.2);margin:0 0 9px;transition:background .25s,box-shadow .25s}
+.progress-step.active,.progress-step.done{color:#e8d8ad}
 .progress-step.active::before,.progress-step.done::before{background:linear-gradient(90deg,#b8962e,#f5d742)}
-.progress-step.active::before{box-shadow:0 0 9px rgba(245,215,66,.18)}
+.progress-step.active::before{box-shadow:0 0 12px rgba(245,215,66,.27)}
 @media(max-width:640px){
  .container{padding:18px 4px 45px}
  .topbar{gap:8px;margin-bottom:16px}
@@ -977,7 +955,8 @@ button.main:disabled{
  .gold-divider{margin:15px auto 21px}
  .brand-hero{margin-bottom:18px}
  .booking-progress{gap:5px;margin-bottom:21px}
- .progress-step{font-size:.65rem}
+ .progress-step{font-size:.7rem;line-height:1.65}
+ .progress-step::before{height:6px;margin-bottom:8px}
 }
 
 </style>
@@ -1006,10 +985,6 @@ button.main:disabled{
     class="section glass"
 >
 
-
-<h2>
-    اطلاعات رزرو
-</h2>
 
 <div class="booking-progress" data-progress="1" aria-label="مراحل رزرو">
     <div class="progress-step active">تکمیل اطلاعات رزرو</div>
@@ -1201,16 +1176,6 @@ button.main:disabled{
     id="sendMessage"
     class="message"
 ></div>
-
-
-<a
-    class="back"
-    href="index.html"
->
-
-    بازگشت
-
-</a>
 
 
 </section>
